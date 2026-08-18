@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* Paleta de Colores AgroDirecto */
+  --verde-cosecha: #2E7D32;
+  --tierra-fertil: #8D6E63;
+  --blanco-nube: #F8F9FA;
+  --naranja-accion: #FF9800;
+  --naranja-hover: #F57C00;
+  
+  /* Gradientes y Sombras */
+  --bg-gradient: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  --card-shadow: 0 20px 40px rgba(46, 125, 50, 0.1);
+  --btn-shadow: 0 8px 16px rgba(255, 152, 0, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg-gradient);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #333;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Animaciones Globales */
+@keyframes slideUpFade {
+  0% { opacity: 0; transform: translateY(30px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseSoft {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

@@ -15,21 +15,41 @@
     try {
       const ethProvider = (window as any)['ethereum'];
       const provider = new BrowserProvider(ethProvider);
-      
+
       const network = await provider.getNetwork();
       const id = Number(network.chainId);
       currentChainHex = '0x' + id.toString(16);
       let isAllowed = false;
-        
+
       if (id === 11155111) {
         networkName = 'Ethereum Sepolia';
         currencySymbol = 'ETH';
         isAllowed = true;
-      } else if (id === 560048 || id === 17000 || id === 5) {
+      } else if (id === 560048 || id === 17000) {
         networkName = 'Ethereum Hoodi';
         currencySymbol = 'ETH';
         isAllowed = true;
-      } else if (id === 5700 || id === 57000 || id === 57057 || network.name.toLowerCase().includes('testnet')) {
+      } else if (id === 57) {
+        networkName = 'Syscoin NEVM';
+        currencySymbol = 'SYS';
+        isAllowed = true;
+      } else if (id === 5700 || id === 57000) {
+        networkName = 'Syscoin NEVM Testnet';
+        currencySymbol = 'tSYS';
+        isAllowed = true;
+      } else if (id === 570) {
+        networkName = 'Rollux';
+        currencySymbol = 'SYS';
+        isAllowed = true;
+      } else if (id === 1) {
+        networkName = 'Ethereum Mainnet';
+        currencySymbol = 'ETH';
+        isAllowed = true;
+      } else if (id === 137) {
+        networkName = 'Polygon Mainnet';
+        currencySymbol = 'POL';
+        isAllowed = true;
+      } else if (id === 57057 || network.name.toLowerCase().includes('testnet')) {
         networkName = 'Testnet';
         currencySymbol = 'tSYS';
         isAllowed = true;
@@ -39,9 +59,17 @@
       }
 
       if (!isAllowed) {
-         errorMsg = `Estás en "${networkName}". Por favor abre Pali Wallet y cambia a Testnet, Ethereum Hoodi o Ethereum Sepolia.`;
-         account = ''; 
-         return;
+        try {
+          await ethProvider.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: '0xaa36a7' }],
+          });
+          return; // Esperamos a que se dispare el evento chainChanged
+        } catch (switchError) {
+          errorMsg = `Estás en "${networkName}". Por favor cambia manualmente a Sepolia, Hoodi o Testnet en tu Wallet.`;
+          account = '';
+          return;
+        }
       }
 
       const rawBalance = await provider.getBalance(account);
@@ -58,7 +86,8 @@
 
     try {
       const ethProvider = (window as any)['ethereum'];
-      if (!ethProvider) throw new Error('No se detectó una billetera compatible. Por favor instala Pali Wallet.');
+      if (!ethProvider)
+        throw new Error('No se detectó una billetera compatible. Por favor instala tu Wallet (ej. MetaMask).');
 
       const provider = new BrowserProvider(ethProvider);
       const accounts = await provider.send('eth_requestAccounts', []);
@@ -70,13 +99,19 @@
     } catch (err: any) {
       console.error(err);
       const errorString = err?.message || '';
-      
+
       if (err?.code === 4001 || errorString.includes('4001')) {
-        errorMsg = 'Conexión rechazada. Necesitas aceptar la solicitud en Pali Wallet.';
-      } else if (err?.code === 4100 || errorString.includes('4100') || errorString.includes('Connection required')) {
-        errorMsg = 'Pali Wallet está bloqueada o necesita autorización. Abre la extensión en tu navegador (arriba a la derecha), desbloquéala y vuelve a intentar.';
+        errorMsg = 'Conexión rechazada. Necesitas aceptar la solicitud en tu Wallet.';
+      } else if (
+        err?.code === 4100 ||
+        errorString.includes('4100') ||
+        errorString.includes('Connection required')
+      ) {
+        errorMsg =
+          'Tu Wallet está bloqueada o necesita autorización. Abre la extensión en tu navegador (arriba a la derecha), desbloquéala y vuelve a intentar.';
       } else {
-        errorMsg = 'Ocurrió un error de conexión. Asegúrate de que Pali Wallet esté instalada y desbloqueada.';
+        errorMsg =
+          'Ocurrió un error de conexión. Asegúrate de que tu Wallet esté instalada y desbloqueada.';
       }
     } finally {
       isConnecting = false;
@@ -97,12 +132,26 @@
   const NETWORK_ICONS: Record<string, string> = {
     '0xaa36a7': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#627EEA"/><path d="M11.75 4L7 11.5l4.75 2.5L16.5 11.5 11.75 4z" fill="#fff" fill-opacity="0.8"/><path d="M11.75 18L7 12.5l4.75 2.5 4.75-2.5L11.75 18z" fill="#fff" fill-opacity="0.8"/></svg>`,
     '0x88bb0': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#E8EAEF"/><path d="M11.75 4L7 11.5l4.75 2.5L16.5 11.5 11.75 4z" fill="#343434"/><path d="M11.75 18L7 12.5l4.75 2.5 4.75-2.5L11.75 18z" fill="#343434"/></svg>`,
-    'testnet': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="testnet-grad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#4B215E"/><stop offset="0.5" stop-color="#9C2A59"/><stop offset="1" stop-color="#F25B5B"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#testnet-grad)"/><path d="M12 5.5c-1.5 0-3 1.5-3 4 0 2.5 1.5 3.5 3 4.5 1.5-1 3-2 3-4.5C15 7 13.5 5.5 12 5.5zM8 15h8v2H8z" fill="#fff"/></svg>`
+    '0x39': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#0082C6"/><path d="M12 6.5C8.96 6.5 6.5 8.96 6.5 12c0 3.04 2.46 5.5 5.5 5.5 3.04 0 5.5-2.46 5.5-5.5 0-3.04-2.46-5.5-5.5-5.5zm1.5 9c-2.48 0-4.5-2.02-4.5-4.5 0-.58.11-1.12.31-1.62l4.81 4.81c-.19.19-.4.31-.62.31zm2.69-1.69l-4.81-4.81c.19-.19.4-.31.62-.31 2.48 0 4.5 2.02 4.5 4.5 0 .58-.11 1.12-.31 1.62z" fill="#fff"/></svg>`,
+    '0x1644': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#4B215E"/><path d="M12 6.5C8.96 6.5 6.5 8.96 6.5 12c0 3.04 2.46 5.5 5.5 5.5 3.04 0 5.5-2.46 5.5-5.5 0-3.04-2.46-5.5-5.5-5.5zm1.5 9c-2.48 0-4.5-2.02-4.5-4.5 0-.58.11-1.12.31-1.62l4.81 4.81c-.19.19-.4.31-.62.31zm2.69-1.69l-4.81-4.81c.19-.19.4-.31.62-.31 2.48 0 4.5 2.02 4.5 4.5 0 .58-.11 1.12-.31 1.62z" fill="#fff"/></svg>`,
+    '0x23a': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#D6F926"/><path d="M15 8l-6 4 6 4V8z" fill="#000"/></svg>`,
+    '0x1': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#627EEA"/><path d="M11.75 4L7 11.5l4.75 2.5L16.5 11.5 11.75 4z" fill="#fff" fill-opacity="0.8"/><path d="M11.75 18L7 12.5l4.75 2.5 4.75-2.5L11.75 18z" fill="#fff" fill-opacity="0.8"/></svg>`,
+    '0x89': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#8247E5"/><path d="M16 13l-4 2.5L8 13V8l4-2.5L16 8v5z" fill="#fff"/></svg>`,
+    '0xdee1': `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="testnet-grad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#4B215E"/><stop offset="0.5" stop-color="#9C2A59"/><stop offset="1" stop-color="#F25B5B"/></linearGradient></defs><circle cx="12" cy="12" r="12" fill="url(#testnet-grad)"/><path d="M12 5.5c-1.5 0-3 1.5-3 4 0 2.5 1.5 3.5 3 4.5 1.5-1 3-2 3-4.5C15 7 13.5 5.5 12 5.5zM8 15h8v2H8z" fill="#fff"/></svg>`,
+    unknown: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="12" fill="#999"/><circle cx="12" cy="12" r="6" fill="#fff"/></svg>`
   };
 
-  $: testnetHex = (currentChainHex !== '0xaa36a7' && currentChainHex !== '0x88bb0') ? currentChainHex : '0xdee1';
-  $: currentNetworkName = currentChainHex === '0xaa36a7' ? 'Ethereum Sepolia' : (currentChainHex === '0x88bb0' ? 'Ethereum Hoodi' : 'Testnet');
-  $: currentNetworkIcon = NETWORK_ICONS[currentChainHex] || NETWORK_ICONS['testnet'];
+  $: currentNetworkName =
+    currentChainHex === '0xaa36a7' ? 'Ethereum Sepolia' :
+    currentChainHex === '0x88bb0' ? 'Ethereum Hoodi' :
+    currentChainHex === '0x39' ? 'Syscoin NEVM' :
+    currentChainHex === '0x1644' ? 'Syscoin NEVM Testnet' :
+    currentChainHex === '0x23a' ? 'Rollux' :
+    currentChainHex === '0x1' ? 'Ethereum Mainnet' :
+    currentChainHex === '0x89' ? 'Polygon Mainnet' :
+    currentChainHex === '0xdee1' ? 'Testnet' : 'Red Desconocida';
+
+  $: currentNetworkIcon = NETWORK_ICONS[currentChainHex] || NETWORK_ICONS['unknown'];
 
   async function switchNetwork(targetChainId: string) {
     isDropdownOpen = false;
@@ -118,9 +167,9 @@
     } catch (switchError: any) {
       console.error(switchError);
       if (switchError.code === 4902) {
-        errorMsg = "Esta red no está en tu Pali Wallet. Por favor, añádela primero.";
+        errorMsg = "Esta red no está en tu Wallet. Por favor, añádela primero.";
       } else {
-        errorMsg = "No se pudo cambiar de red. Verifica tu Pali Wallet.";
+        errorMsg = "No se pudo cambiar de red. Verifica tu Wallet.";
       }
     }
   }
@@ -161,26 +210,19 @@
 
 <main class="app-container">
   <div class="card animate-slide-up">
-    <!-- Icono o Logo Decorativo -->
-    <div class="logo-container">
-      <div class="logo-circle">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="leaf-icon">
-          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
-          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
-        </svg>
-      </div>
-    </div>
-
-    <h1 class="brand-title">AgroDirecto</h1>
-    <p class="subtitle">Conecta tu campo al futuro</p>
+    <h1 class="brand-title">Conexión</h1>
 
     {#if !account}
       <div class="action-section">
-        <button class="connect-btn {isConnecting ? 'loading' : ''}" on:click={connectWallet} disabled={isConnecting}>
+        <button
+          class="connect-btn {isConnecting ? 'loading' : ''}"
+          on:click={connectWallet}
+          disabled={isConnecting}
+        >
           {#if isConnecting}
             <span class="spinner"></span> Conectando...
           {:else}
-            Iniciar sesión con Pali Wallet
+            Conectar Wallet
           {/if}
         </button>
       </div>
@@ -188,7 +230,22 @@
       <div class="dashboard animate-slide-up">
         <div class="info-card">
           <div class="info-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--tierra-fertil)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--tierra-fertil)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              ><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle
+                cx="12"
+                cy="7"
+                r="4"
+              ></circle></svg
+            >
           </div>
           <div class="info-content">
             <span class="info-label">Dirección Pública</span>
@@ -198,31 +255,113 @@
 
         <div class="info-card" style="z-index: 10; position: relative;">
           <div class="info-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--tierra-fertil)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--tierra-fertil)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              ><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"
+              ></line><path
+                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+              ></path></svg
+            >
           </div>
           <div class="info-content">
             <span class="info-label">Red Actual</span>
             <div class="custom-dropdown-container">
-              <button type="button" class="custom-dropdown-button" on:click|preventDefault={toggleDropdown}>
+              <button
+                type="button"
+                class="custom-dropdown-button"
+                on:click|preventDefault={toggleDropdown}
+              >
                 <div class="dropdown-item-content">
                   {@html currentNetworkIcon}
                   <span>{currentNetworkName}</span>
                 </div>
-                <svg class="chevron" class:open={isDropdownOpen} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                <svg
+                  class="chevron"
+                  class:open={isDropdownOpen}
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg
+                >
               </button>
               {#if isDropdownOpen}
                 <div class="custom-dropdown-menu animate-slide-up">
-                  <button type="button" class="dropdown-option" on:click|preventDefault={() => switchNetwork('0xaa36a7')}>
-                    {@html NETWORK_ICONS['0xaa36a7']}
-                    <span>Ethereum Sepolia</span>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0x23a')}
+                  >
+                    {@html NETWORK_ICONS['0x23a']}
+                    <span>Rollux</span>
                   </button>
-                  <button type="button" class="dropdown-option" on:click|preventDefault={() => switchNetwork('0x88bb0')}>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0x39')}
+                  >
+                    {@html NETWORK_ICONS['0x39']}
+                    <span>Syscoin NEVM</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0x1')}
+                  >
+                    {@html NETWORK_ICONS['0x1']}
+                    <span>Ethereum Mainnet</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0x89')}
+                  >
+                    {@html NETWORK_ICONS['0x89']}
+                    <span>Polygon Mainnet</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0x1644')}
+                  >
+                    {@html NETWORK_ICONS['0x1644']}
+                    <span>Syscoin NEVM Testnet</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0xdee1')}
+                  >
+                    {@html NETWORK_ICONS['0xdee1']}
+                    <span>Testnet</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0x88bb0')}
+                  >
                     {@html NETWORK_ICONS['0x88bb0']}
                     <span>Ethereum Hoodi</span>
                   </button>
-                  <button type="button" class="dropdown-option" on:click|preventDefault={() => switchNetwork(testnetHex)}>
-                    {@html NETWORK_ICONS['testnet']}
-                    <span>Testnet</span>
+                  <button
+                    type="button"
+                    class="dropdown-option"
+                    on:click|preventDefault={() => switchNetwork('0xaa36a7')}
+                  >
+                    {@html NETWORK_ICONS['0xaa36a7']}
+                    <span>Ethereum Sepolia</span>
                   </button>
                 </div>
               {/if}
@@ -232,17 +371,53 @@
 
         <div class="info-card">
           <div class="info-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--tierra-fertil)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><line x1="12" y1="18" x2="12" y2="22"></line><line x1="12" y1="2" x2="12" y2="6"></line></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--tierra-fertil)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              ><circle cx="12" cy="12" r="10"></circle><path
+                d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"
+              ></path><line x1="12" y1="18" x2="12" y2="22"></line><line
+                x1="12"
+                y1="2"
+                x2="12"
+                y2="6"
+              ></line></svg
+            >
           </div>
           <div class="info-content">
             <span class="info-label">Saldo Actual</span>
-            <span class="info-value balance">{balance} <span class="currency">{currencySymbol}</span></span>
+            <span class="info-value balance"
+              >{balance} <span class="currency">{currencySymbol}</span></span
+            >
           </div>
         </div>
 
+
+
         <div class="action-section" style="margin-top: 1.5rem;">
           <button class="disconnect-btn" on:click={disconnectWallet}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; vertical-align: text-bottom;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="margin-right: 6px; vertical-align: text-bottom;"
+              ><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline
+                points="16 17 21 12 16 7"
+              ></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg
+            >
             Cerrar Sesión
           </button>
         </div>
@@ -251,7 +426,24 @@
 
     {#if errorMsg}
       <div class="error-msg animate-slide-up">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="error-icon"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="error-icon"
+          ><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line
+            x1="12"
+            y1="16"
+            x2="12.01"
+            y2="16"
+          ></line></svg
+        >
         <span>{errorMsg}</span>
       </div>
     {/if}
@@ -372,7 +564,7 @@
 
   .disconnect-btn {
     background-color: transparent;
-    color: #DC2626;
+    color: #dc2626;
     border: 2px solid rgba(220, 38, 38, 0.2);
     border-radius: 14px;
     padding: 0.8rem 1.5rem;
@@ -385,8 +577,8 @@
   }
 
   .disconnect-btn:hover {
-    background-color: #FEF2F2;
-    border-color: #DC2626;
+    background-color: #fef2f2;
+    border-color: #dc2626;
     transform: translateY(-2px);
   }
 
@@ -397,7 +589,7 @@
   .spinner {
     width: 20px;
     height: 20px;
-    border: 3px solid rgba(255,255,255,0.3);
+    border: 3px solid rgba(255, 255, 255, 0.3);
     border-top: 3px solid white;
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -419,12 +611,14 @@
     align-items: center;
     gap: 1.2rem;
     text-align: left;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
   }
 
   .info-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(0,0,0,0.04);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.04);
     border-color: rgba(46, 125, 50, 0.3);
   }
 
@@ -455,7 +649,7 @@
   }
 
   .info-value {
-    color: #1A1A1A;
+    color: #1a1a1a;
     font-weight: 500;
   }
 
@@ -482,7 +676,8 @@
     transition: all 0.2s ease;
   }
 
-  .custom-dropdown-button:hover, .custom-dropdown-button:focus {
+  .custom-dropdown-button:hover,
+  .custom-dropdown-button:focus {
     border-color: var(--verde-cosecha);
     background-color: #fff;
   }
@@ -508,7 +703,7 @@
     background: #ffffff;
     border: 1px solid rgba(141, 110, 99, 0.2);
     border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
     z-index: 9999;
     overflow: hidden;
   }
@@ -564,9 +759,9 @@
 
   .error-msg {
     margin-top: 1.5rem;
-    background-color: #FEF2F2;
-    color: #DC2626;
-    border: 1px solid #F87171;
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #f87171;
     padding: 1rem;
     border-radius: 12px;
     font-size: 0.95rem;
@@ -575,8 +770,10 @@
     gap: 10px;
     text-align: left;
   }
-  
+
   .error-icon {
     flex-shrink: 0;
   }
+
+
 </style>
